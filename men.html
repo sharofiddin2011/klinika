@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<title>Klinika tizimi</title>
+
+<style>
+
+body{
+font-family:Arial;
+background:#f0f8ff;
+margin:20px;
+}
+
+h1{
+color:#0a5ea8;
+}
+
+.card{
+background:white;
+padding:15px;
+border-radius:10px;
+margin-bottom:20px;
+box-shadow:0 0 10px rgba(0,0,0,0.1);
+}
+
+input,button{
+padding:8px;
+margin:5px 0;
+width:100%;
+}
+
+button{
+background:#2ecc71;
+color:white;
+border:none;
+cursor:pointer;
+}
+
+button:hover{
+opacity:0.9;
+}
+
+.blue{
+background:#0a5ea8;
+}
+
+table{
+width:100%;
+border-collapse:collapse;
+margin-top:10px;
+}
+
+th,td{
+border:1px solid #ccc;
+padding:8px;
+text-align:center;
+}
+
+th{
+background:#0a5ea8;
+color:white;
+}
+
+.total{
+font-size:18px;
+font-weight:bold;
+margin-top:10px;
+}
+
+.income{color:green;}
+.expense{color:red;}
+.profit{color:#0a5ea8;}
+
+</style>
+
+</head>
+
+<body>
+
+<h1>🏥 Klinika tizimi</h1>
+
+<div class="card">
+
+<h3>📅 Sanani tanlang</h3>
+
+<input type="date" id="selectedDate" onchange="showData()">
+
+<button class="blue" onclick="newDay()">🆕 Yangi kunni boshlash</button>
+
+</div>
+
+
+
+<div class="card">
+
+<h3>➕ Bemor qo‘shish</h3>
+
+<input id="name" placeholder="Ismi">
+<input id="surname" placeholder="Familyasi">
+<input id="birth" type="number" placeholder="Tug‘ilgan yil">
+<input id="place" placeholder="Qayeri og‘riyapti">
+<input id="price" type="number" placeholder="Narx">
+
+<button onclick="addPatient()">Saqlash</button>
+
+</div>
+
+
+
+<div class="card">
+
+<h3>📋 Bemorlar ro‘yxati</h3>
+
+<table>
+
+<thead>
+<tr>
+<th>Navbat</th>
+<th>Ism</th>
+<th>Familya</th>
+<th>Tug‘ilgan yil</th>
+<th>Qayeri</th>
+<th>Narx</th>
+<th>Amal</th>
+</tr>
+</thead>
+
+<tbody id="patientTable"></tbody>
+
+</table>
+
+<p class="total income">💰 Jami tushum: <span id="totalIncome">0</span> so‘m</p>
+
+</div>
+
+
+
+<div class="card">
+
+<h3>💸 Chiqim qo‘shish</h3>
+
+<input id="expenseName" placeholder="Chiqim nomi">
+<input id="expensePrice" type="number" placeholder="Summa">
+
+<button onclick="addExpense()">Chiqim qo‘shish</button>
+
+<table>
+
+<thead>
+<tr>
+<th>Nom</th>
+<th>Summa</th>
+<th>Amal</th>
+</tr>
+</thead>
+
+<tbody id="expenseTable"></tbody>
+
+</table>
+
+<p class="total expense">💸 Jami chiqim: <span id="totalExpense">0</span> so‘m</p>
+
+<p class="total profit">📊 Sof foyda: <span id="profit">0</span> so‘m</p>
+
+</div>
+
+
+
+<script>
+
+let patients = JSON.parse(localStorage.getItem("patients")) || [];
+let expenses = JSON.parse(localStorage.getItem("expenses")) || [];
+
+let today = new Date().toISOString().split("T")[0];
+document.getElementById("selectedDate").value = today;
+
+
+
+function newDay(){
+
+let today = new Date().toISOString().split("T")[0];
+
+document.getElementById("selectedDate").value = today;
+
+showData();
+
+}
+
+
+
+function addPatient(){
+
+let name = document.getElementById("name").value;
+let surname = document.getElementById("surname").value;
+let birth = document.getElementById("birth").value;
+let place = document.getElementById("place").value;
+let price = document.getElementById("price").value;
+
+if(name=="" || surname=="" || price==""){
+alert("Iltimos ma'lumotlarni to'ldiring");
+return;
+}
+
+let patient={
+id:Date.now(),
+name:name,
+surname:surname,
+birth:birth,
+place:place,
+price:Number(price),
+date:document.getElementById("selectedDate").value
+};
+
+patients.push(patient);
+
+localStorage.setItem("patients",JSON.stringify(patients));
+
+document.getElementById("name").value="";
+document.getElementById("surname").value="";
+document.getElementById("birth").value="";
+document.getElementById("place").value="";
+document.getElementById("price").value="";
+
+showData();
+
+}
+
+
+
+function deletePatient(id){
+
+patients = patients.filter(p => p.id !== id);
+
+localStorage.setItem("patients",JSON.stringify(patients));
+
+showData();
+
+}
+
+
+
+function addExpense(){
+
+let name = document.getElementById("expenseName").value;
+let price = document.getElementById("expensePrice").value;
+
+if(name=="" || price==""){
+alert("Chiqimni to'ldiring");
+return;
+}
+
+let expense={
+id:Date.now(),
+name:name,
+price:Number(price),
+date:document.getElementById("selectedDate").value
+};
+
+expenses.push(expense);
+
+localStorage.setItem("expenses",JSON.stringify(expenses));
+
+document.getElementById("expenseName").value="";
+document.getElementById("expensePrice").value="";
+
+showData();
+
+}
+
+
+
+function deleteExpense(id){
+
+expenses = expenses.filter(e => e.id !== id);
+
+localStorage.setItem("expenses",JSON.stringify(expenses));
+
+showData();
+
+}
+
+
+
+function showData(){
+
+let selectedDate = document.getElementById("selectedDate").value;
+
+let patientTable = document.getElementById("patientTable");
+let expenseTable = document.getElementById("expenseTable");
+
+patientTable.innerHTML="";
+expenseTable.innerHTML="";
+
+let totalIncome = 0;
+let totalExpense = 0;
+
+patients
+.filter(p => p.date === selectedDate)
+.forEach((p,index)=>{
+
+let row = `
+<tr>
+<td>${index+1}</td>
+<td>${p.name}</td>
+<td>${p.surname}</td>
+<td>${p.birth}</td>
+<td>${p.place}</td>
+<td>${p.price}</td>
+<td><button onclick="deletePatient(${p.id})">❌</button></td>
+</tr>
+`;
+
+patientTable.innerHTML += row;
+
+totalIncome += p.price;
+
+});
+
+
+expenses
+.filter(e => e.date === selectedDate)
+.forEach(e=>{
+
+let row = `
+<tr>
+<td>${e.name}</td>
+<td>${e.price}</td>
+<td><button onclick="deleteExpense(${e.id})">❌</button></td>
+</tr>
+`;
+
+expenseTable.innerHTML += row;
+
+totalExpense += e.price;
+
+});
+
+
+document.getElementById("totalIncome").innerText = totalIncome;
+document.getElementById("totalExpense").innerText = totalExpense;
+document.getElementById("profit").innerText = totalIncome - totalExpense;
+
+}
+
+
+
+showData();
+
+</script>
+
+</body>
+</html>
